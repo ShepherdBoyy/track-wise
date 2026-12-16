@@ -32,27 +32,34 @@ export default function Index({
     const [selectedIds, setSelectedIds] = useState([]);
     const [error, setError] = useState("");
     const { permissions } = usePage().props;
+    const { url } = usePage();
     const debouncedSearch = useDebounce(search, 300);
 
     useEffect(() => {
-        const allParams = { ...hospitalFilters };
+        // Don't trigger a search request on initial render.
+        if (search === (searchQuery || "")) return;
+
+        const params = new URLSearchParams(url.split("?")[1] ?? "");
+        const invoiceId = params.get("invoice_id");
+
+        const allParams = {
+            ...hospitalFilters,
+            invoice_id: invoiceId || undefined,
+        };
 
         if (debouncedSearch.trim() !== "") {
-            allParams.search = debouncedSearch;
+            allParams.search = debouncedSearch.trim();
             allParams.page = 1;
         } else {
             delete allParams.search;
         }
 
-        router.get(
-            `/hospitals/${hospital.id}/invoices`,
-            allParams,
-            {
-                preserveState: true,
-                replace: true,
-                only: ["invoices"],
-            },
-        );
+        router.get(`/hospitals/${hospital.id}/invoices`, allParams, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            only: ["invoices"],
+        });
     }, [debouncedSearch]);
 
     const handleTabClick = (dayLabel) => {
@@ -66,12 +73,11 @@ export default function Index({
             params.processing_days = dayLabel.replace(/ /g, "-");
         }
 
-        router.get(
-            `/hospitals/${hospital.id}/invoices`,
-            params,
-            { preserveScroll: true, preserveState: true },
-        );
-    }
+        router.get(`/hospitals/${hospital.id}/invoices`, params, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
     const statItems = [
         { label: "Current", key: "Current", style: "bg-emerald-300" },
         { label: "30 days", key: "30 days", style: "bg-sky-300" },
@@ -79,7 +85,7 @@ export default function Index({
         { label: "61-90 days", key: "61-90 days", style: "bg-orange-400/80" },
         { label: "91 over", key: "91 over", style: "bg-rose-400" },
         { label: "All Total", key: "All", style: "bg-slate-300" },
-    ]
+    ];
 
     return (
         <Master>
@@ -91,40 +97,51 @@ export default function Index({
 
                 <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
                     {statItems.map(({ label, key, style }) => (
-                        <div className={`stats shadow-md flex-1 ${style}`} key={label}>
+                        <div
+                            className={`stats shadow-md flex-1 ${style}`}
+                            key={label}
+                        >
                             <div className="stat">
-                                <div className="text-[12px] font-semibold uppercase tracking-wide opacity-60 mb-6">{label}</div>
+                                <div className="text-[12px] font-semibold uppercase tracking-wide opacity-60 mb-6">
+                                    {label}
+                                </div>
                                 <div className="stat-value flex gap-2 items-center text-2xl">
                                     <PhilippinePeso />
                                     {Intl.NumberFormat("en-PH", {
                                         style: "decimal",
                                         minimumFractionDigits: 0,
                                         maximumFractionDigits: 2,
-                                    }).format(processingCounts[key].total_amount || 0)}
+                                    }).format(
+                                        processingCounts[key].total_amount || 0,
+                                    )}
                                 </div>
                             </div>
                         </div>
                     ))}
                 </div>
-                
+
                 <div className="p-4 md:p-6 bg-white rounded-xl shadow-lg">
                     <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 mb-4">
                         <div className="tabs tabs-box w-full lg:w-auto">
-                            {Object.entries(processingCounts).map(([label, data]) => (
-                                <button
-                                    key={label}
-                                    type="button"
-                                    className={`px-4 border-b-0 rounded-2xl text-black tab gap-2 ${
-                                        active === label
-                                            ? "tab-active font-semibold"
-                                            : "hover:bg-white hover:text-black"
-                                    }`}
-                                    onClick={() => handleTabClick(label)}
-                                >
-                                    {label}
-                                    <div className="badge badge-sm bg-blue-200 border-none">{data.count}</div>
-                                </button>
-                            ))}
+                            {Object.entries(processingCounts).map(
+                                ([label, data]) => (
+                                    <button
+                                        key={label}
+                                        type="button"
+                                        className={`px-4 border-b-0 rounded-2xl text-black tab gap-2 ${
+                                            active === label
+                                                ? "tab-active font-semibold"
+                                                : "hover:bg-white hover:text-black"
+                                        }`}
+                                        onClick={() => handleTabClick(label)}
+                                    >
+                                        {label}
+                                        <div className="badge badge-sm bg-blue-200 border-none">
+                                            {data.count}
+                                        </div>
+                                    </button>
+                                ),
+                            )}
                         </div>
                         <div className="flex flex-wrap gap-2 w-full lg:w-auto">
                             {permissions.canUpdateInvoices && (
@@ -133,18 +150,32 @@ export default function Index({
                                     onClick={() => setOpenUpdateModal(true)}
                                     disabled={!isSelectMode}
                                 >
-                                    <UserRoundPen size={18} className="cursor-pointer" />
+                                    <UserRoundPen
+                                        size={18}
+                                        className="cursor-pointer"
+                                    />
                                     <span>Update</span>
                                 </button>
                             )}
                             {permissions.canManageInvoices && (
                                 <>
-                                    <button className="btn btn-primary rounded-xl" onClick={() => setOpenCreateInvoiceModal(true)}>
+                                    <button
+                                        className="btn btn-primary rounded-xl"
+                                        onClick={() =>
+                                            setOpenCreateInvoiceModal(true)
+                                        }
+                                    >
                                         <Plus size={16} />
                                         Add Invoice
                                     </button>
-                                    <button className="btn btn-outline border border-gray-300 rounded-xl" onClick={() => setOpenDeleteModal(true)}>
-                                        <Trash2 size={18} className="cursor-pointer" />
+                                    <button
+                                        className="btn btn-outline border border-gray-300 rounded-xl"
+                                        onClick={() => setOpenDeleteModal(true)}
+                                    >
+                                        <Trash2
+                                            size={18}
+                                            className="cursor-pointer"
+                                        />
                                         <span>Delete</span>
                                     </button>
                                 </>
