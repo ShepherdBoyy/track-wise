@@ -36,7 +36,9 @@ export default function Profile({}) {
                                 <div className="flex items-center gap-3">
                                     <div className="avatar avatar-placeholder">
                                         <div className="bg-neutral text-neutral-content w-14 rounded-full">
-                                            <span className={`${userInitials.length > 2 ? "text-md" : "text-lg"}`}>
+                                            <span
+                                                className={`${userInitials.length > 2 ? "text-md" : "text-lg"}`}
+                                            >
                                                 {userInitials}
                                             </span>
                                         </div>
@@ -185,7 +187,9 @@ export default function Profile({}) {
                                             </label>
                                             {error.password_confirmation && (
                                                 <span className="text-red-500 text-sm">
-                                                    {error.password_confirmation}
+                                                    {
+                                                        error.password_confirmation
+                                                    }
                                                 </span>
                                             )}
                                         </div>

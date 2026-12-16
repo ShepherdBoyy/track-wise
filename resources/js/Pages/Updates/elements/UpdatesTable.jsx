@@ -2,13 +2,10 @@ import { router } from "@inertiajs/react";
 import SortIcon from "../../components/SortIcon";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import Show from "../../Invoices/Show";
 
 export default function UpdatesTable({ filters, latestUpdates }) {
     const [sortOrder, setSortOrder] = useState(filters.sort_order);
     const [sortBy, setSortBy] = useState("");
-    const [openHistoryModal, setOpenHistoryModal] = useState(false);
-    const [selectedInvoice, setSelectedInvoice] = useState(null);
 
     const handleSort = (column) => {
         let newSortOrder = "asc";
@@ -135,17 +132,6 @@ export default function UpdatesTable({ filters, latestUpdates }) {
                             <td>
                                 <span
                                     className="hover:underline hover:cursor-pointer hover:text-blue-800"
-                                    onClick={() => {
-                                        setSelectedInvoice(update.invoice);
-                                        setOpenHistoryModal(true);
-                                    }}
-                                >
-                                    {update.invoice.invoice_number}
-                                </span>
-                            </td>
-                            <td>
-                                <span
-                                    className="hover:underline hover:cursor-pointer hover:text-blue-800"
                                     onClick={() =>
                                         handleHospitalNavigation(
                                             update.invoice?.hospital?.id,
@@ -153,6 +139,18 @@ export default function UpdatesTable({ filters, latestUpdates }) {
                                             update.id,
                                         )
                                     }
+                                >
+                                    {update.invoice.invoice_number}
+                                </span>
+                            </td>
+                            <td>
+                                <span
+                                    className="hover:underline hover:cursor-pointer hover:text-blue-800"
+                                    onClick={() => {
+                                        router.get(
+                                            `/hospitals/${update.invoice.hospital.id}/invoices`,
+                                        );
+                                    }}
                                 >
                                     {update.invoice.hospital.hospital_name}
                                 </span>
@@ -173,14 +171,6 @@ export default function UpdatesTable({ filters, latestUpdates }) {
                     ))}
                 </tbody>
             </table>
-
-            {openHistoryModal && (
-                <Show
-                    invoice={selectedInvoice}
-                    setSelectedInvoice={setSelectedInvoice}
-                    setOpenHistoryModal={setOpenHistoryModal}
-                />
-            )}
         </div>
     );
 }
