@@ -35,13 +35,14 @@ export default function UpdatesTable({ filters, latestUpdates }) {
             { preserveState: true, preserveScroll: true },
         );
     };
-    const handleHospitalNavigation = (hospitalId, invoiceId) => {
-        if (!hospitalId || !invoiceId) return;
+    const handleHospitalNavigation = (hospitalId, invoiceId, updateId) => {
+        if (!hospitalId || !invoiceId || !updateId) return;
 
         router.get(
             `/hospitals/${hospitalId}/invoices`,
             {
                 invoice_id: invoiceId,
+                update_id: updateId,
             },
             {
                 preserveScroll: true,
@@ -149,6 +150,7 @@ export default function UpdatesTable({ filters, latestUpdates }) {
                                         handleHospitalNavigation(
                                             update.invoice?.hospital?.id,
                                             update.invoice?.id,
+                                            update.id,
                                         )
                                     }
                                 >

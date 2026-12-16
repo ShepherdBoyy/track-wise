@@ -33,13 +33,15 @@ export default function InvoicesTable({
         setOpenHistoryModal(true);
 
         // Remove invoice_id after opening the modal.
-        const params = new URLSearchParams(url.split("?")[1] ?? "");
-        params.delete("invoice_id");
+        const currentParams = new URLSearchParams(window.location.search);
 
-        const queryString = params.toString();
+        currentParams.delete("invoice_id");
+        currentParams.delete("update_id");
+
+        const queryString = currentParams.toString();
 
         window.history.replaceState(
-            {},
+            window.history.state,
             "",
             `${window.location.pathname}${queryString ? `?${queryString}` : ""}`,
         );

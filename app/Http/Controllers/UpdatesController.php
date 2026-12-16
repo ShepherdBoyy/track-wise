@@ -75,16 +75,21 @@ class UpdatesController extends Controller
             ->when($searchQuery, function ($query) use ($searchQuery) {
                 $normalizedAmount = str_replace(",", "", $searchQuery);
 
-                $query->whereHas("invoice", function ($q) use($searchQuery, $normalizedAmount) {
-                    $q->where("invoice_number", "like", "%{$searchQuery}%");
+                $query->where(function ($search) use ($searchQuery, $normalizedAmount) {
+                    $search->whereHas("invoice", function ($q) use ($searchQuery, $normalizedAmount) {
+                        $q->where("invoice_number", "like", "%{$searchQuery}%");
 
-                    if (is_numeric($normalizedAmount)) {
-                        $q->orWhereRaw("CAST(amount as CHAR) LIKE ?", ["%{$normalizedAmount}%"]);
-                    }
-                })
-                ->orWhereHas("invoice.hospital", function ($q) use ($searchQuery) {
-                    $q->where("hospital_name", "like", "%{$searchQuery}%")
-                        ->orWhere("hospital_number", "like", "%{$searchQuery}%");
+                        if (is_numeric($normalizedAmount)) {
+                            $q->orWhereRaw(
+                                "CAST(amount AS CHAR) LIKE ?",
+                                ["%{$normalizedAmount}%"]
+                            );
+                        }
+                    })
+                    ->orWhereHas("invoice.hospital", function ($q) use ($searchQuery) {
+                        $q->where("hospital_name", "like", "%{$searchQuery}%")
+                            ->orWhere("hospital_number", "like", "%{$searchQuery}%");
+                    });
                 });
             })
             ->whereHas("invoice.hospital", function ($query) use ($user, $filterArea) {

@@ -20,11 +20,11 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         Gate::authorize("viewAny", Invoice::class);
-
+        $invoiceId = $request->query("invoice_id");
         $hospitalId = $request->hospital_id;
         $searchQuery = $request->query("search");
         $processingFilter = $request->query("processing_days");
-        $perPage = $request->query("per_page", 10);
+        $perPage = max(1, (int) $request->query("per_page", 10));
         $hospital = $hospitalId ? Hospital::withCount("invoices")->find($hospitalId) : null;
         $queryParams = $request->only([
             "hospital_search",
@@ -55,32 +55,57 @@ class InvoiceController extends Controller
                 $query->where("hospital_id", $hospitalId);
             });
 
-        $invoices = (clone $baseQuery)
-            ->with(["hospital", "creator", "latestHistory", "history.updater"])
-            ->when($searchQuery, function ($query) use ($searchQuery) {
-                $normalizedAmount = str_replace(",", "", $searchQuery);
+        
+// Build the invoice query
+            $invoiceQuery = (clone $baseQuery)
+                ->when($searchQuery, function ($query) use ($searchQuery) {
+                    $normalizedAmount = str_replace(",", "", $searchQuery);
 
-                $query->where(function ($q) use ($searchQuery, $normalizedAmount) {
-                    $q->where("invoice_number", "like", "%{$searchQuery}%");
+                    $query->where(function ($q) use ($searchQuery, $normalizedAmount) {
+                        $q->where("invoice_number", "like", "%{$searchQuery}%");
 
-                    if (is_numeric($normalizedAmount)) {
-                        $q->orWhereRaw("CAST(amount AS CHAR) LIKE ?", ["%{$normalizedAmount}%"]);
-                    }
-                });
-            })
-            ->when(!$searchQuery && $processingFilter, function ($query) use ($processingFilter) {
-                match ($processingFilter) {
-                    "Current" => $query->having("processing_days", "<=", 0)->whereNull("date_closed"),
-                    "30-days" => $query->havingBetween("processing_days", [1, 30])->whereNull("date_closed"),
-                    "31-60-days" => $query->havingBetween("processing_days", [31, 60])->whereNull("date_closed"),
-                    "61-90-days" => $query->havingBetween("processing_days", [61, 90])->whereNull("date_closed"),
-                    "91-over" => $query->having("processing_days", ">=", 91)->whereNull("date_closed"),
-                    default => null,
-                };
-            })
-            ->orderBy("document_date")
-            ->paginate($perPage)
-            ->withQueryString();
+                        if (is_numeric($normalizedAmount)) {
+                            $q->orWhereRaw(
+                                "CAST(amount AS CHAR) LIKE ?",
+                                ["%{$normalizedAmount}%"]
+                            );
+                        }
+                    });
+                })
+                ->when(!$searchQuery && $processingFilter, function ($query) use ($processingFilter) {
+                    match ($processingFilter) {
+                        "Current" => $query->having("processing_days", "<=", 0)->whereNull("date_closed"),
+                        "30-days" => $query->havingBetween("processing_days", [1, 30])->whereNull("date_closed"),
+                        "31-60-days" => $query->havingBetween("processing_days", [31, 60])->whereNull("date_closed"),
+                        "61-90-days" => $query->havingBetween("processing_days", [61, 90])->whereNull("date_closed"),
+                        "91-over" => $query->having("processing_days", ">=", 91)->whereNull("date_closed"),
+                        default => null,
+                    };
+                })
+                ->orderBy("document_date")
+                ->orderBy("id");
+
+            // Determine the correct page for the selected invoice
+            $page = (int) $request->query("page", 1);
+
+            if ($invoiceId) {
+                $invoiceIds = (clone $invoiceQuery)->pluck("invoices.id");
+
+                $position = $invoiceIds->search((int) $invoiceId);
+
+                if ($position !== false) {
+                    $page = (int) floor($position / $perPage) + 1;
+                }
+            }
+
+            // Paginate using the calculated page
+           $invoices = (clone $invoiceQuery)
+                ->with(["hospital", "creator", "latestHistory", "history.updater"])
+                ->paginate($perPage, ["*"], "page", $page)
+                ->appends(
+                    $request->except(["page", "invoice_id", "update_id"])
+                );
+
 
         $processingCounts = $this->getProcessingCounts($baseQuery);
 
