@@ -28,7 +28,7 @@ class UpdatesController extends Controller
         $filterProcessingDays = $request->query("processing_days");
 
         if ($filterProcessingDays === null) {
-            $filterProcessingDays = ["61-90-days", "91-over"];
+            $filterProcessingDays = [];
         } elseif ($filterProcessingDays === "none") {
             $filterProcessingDays = [];
         } else {

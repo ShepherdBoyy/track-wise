@@ -33,7 +33,7 @@ export default function Filters({ setShowFilters, userAreas, filters }) {
 
     const handleClearFilters = () => {
         setSelectedArea("");
-        setSelectedProcessingDays(["61-90-days", "91-over"]);
+        setSelectedProcessingDays([]);
         setMinAmountIndex(0);
         setMaxAmountIndex(5);
 
@@ -84,24 +84,34 @@ export default function Filters({ setShowFilters, userAreas, filters }) {
                 <div>
                     <label className="label text-md">By Processing Days</label>
                     <div className="flex flex-col gap-2 mt-1">
-                        {PROCESSING_DAYS_OPTIONS.filter((o) => o.value !== "").map((option) => (
-                            <label key={option.value} className="label cursor-pointer justify-start gap-3">
-                                <input
-                                    type="checkbox"
-                                    className="checkbox checkbox-sm rounded-md"
-                                    checked={selectedProcessingDays.includes(option.value)}
-                                    onChange={() => {
-                                        const updated = selectedProcessingDays.includes(option.value)
-                                            ? selectedProcessingDays.filter((d) => d !== option.value)
-                                            : [...selectedProcessingDays, option.value];
-                                        
-                                        setSelectedProcessingDays(updated);
-                                        applyFilters({ processing_days: updated.length ? updated : "none" });
-                                    }}
-                                />
-                                <span className="label-text">{option.label}</span>
-                            </label>
-                        ))}
+                        {PROCESSING_DAYS_OPTIONS.map((option) => {
+                            const isAll = option.value === "";
+                            const checked = isAll
+                                ? selectedProcessingDays.length === 0
+                                : selectedProcessingDays.includes(option.value);
+                            
+                            return (
+                                <label key={option.value || "all"} className="label cursor-pointer justify-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        className="checkbox checkbox-sm rounded-md"
+                                        checked={checked}
+                                        onChange={() => {
+                                            let updated = [];
+                                            if (!isAll) {
+                                                updated = checked
+                                                    ? selectedProcessingDays.filter((d) => d !== option.value)
+                                                    : [...selectedProcessingDays, option.value];
+                                            }
+
+                                            setSelectedProcessingDays(updated);
+                                            applyFilters({ processing_days: updated.length ? updated : "none" });
+                                        }}
+                                    />
+                                    <span className="label-text">{option.label}</span>
+                                </label>
+                            );
+                        })}
                     </div>
                 </div>
 
