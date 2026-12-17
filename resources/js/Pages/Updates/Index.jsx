@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import Master from "../components/Master";
 import SearchIt from "../components/SearchIt";
 import useDebounce from "../hooks/useDebounce";
-import { router } from "@inertiajs/react";
 import Pagination from "../components/Pagination";
 import { ListFilter } from "lucide-react";
 import Filters from "./elements/Filters";
 import UpdatesTable from "./elements/UpdatesTable";
+import visitUpdates from "./elements/visitUpdates";
 
 export default function Index({ latestUpdates, filters, userAreas, users }) {
     const [search, setSearch] = useState(filters.search || "");
@@ -15,19 +15,10 @@ export default function Index({ latestUpdates, filters, userAreas, users }) {
     const debouncedSearch = useDebounce(search, 300);
 
     useEffect(() => {
-        if (debouncedSearch.trim() !== "") {
-            router.get(
-                "/updates",
-                { search: debouncedSearch },
-                { preserveState: true, preserveScroll: true },
-            );
-        } else {
-            router.get(
-                "/updates",
-                {},
-                { preserveState: true, preserveScroll: true },
-            );
-        }
+        const term = debouncedSearch.trim();
+        if (term === (filters.search || "").trim()) return;
+
+        visitUpdates(filters, { search: term });
     }, [debouncedSearch]);
 
     return (

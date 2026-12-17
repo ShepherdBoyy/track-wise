@@ -2,36 +2,19 @@ import { router } from "@inertiajs/react";
 import SortIcon from "../../components/SortIcon";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import visitUpdates from "./visitUpdates";
 
 export default function UpdatesTable({ filters, latestUpdates }) {
-    const [sortOrder, setSortOrder] = useState(filters.sort_order);
-    const [sortBy, setSortBy] = useState("");
+    const sortBy = filters.sort_by;
+    const sortOrder = filters.sort_order;
 
     const handleSort = (column) => {
-        let newSortOrder = "asc";
+        visitUpdates(filters, {
+            sort_by: column,
+            sort_order: sortBy === column && sortOrder === "asc" ? "desc" : "asc",
+        });
+    }
 
-        if (sortBy === column) {
-            newSortOrder = sortOrder === "asc" ? "desc" : "asc";
-        }
-
-        setSortBy(column);
-        setSortOrder(newSortOrder);
-
-        router.get(
-            "/updates",
-            {
-                sort_by: column,
-                sort_order: newSortOrder,
-                selected_area: filters.area || undefined,
-                selected_status: filters.status || undefined,
-                selected_user: filters.user || undefined,
-                min_amount: filters.min_amount || undefined,
-                max_amount: filters.max_amount || undefined,
-                search: filters.search || undefined,
-            },
-            { preserveState: true, preserveScroll: true },
-        );
-    };
     const handleHospitalNavigation = (hospitalId, invoiceId, updateId) => {
         if (!hospitalId || !invoiceId || !updateId) return;
 

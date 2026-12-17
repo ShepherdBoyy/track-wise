@@ -24,7 +24,7 @@ class UpdatesController extends Controller
         $minAmount = $request->query("min_amount");
         $maxAmount = $request->query("max_amount");
         $sortBy = $request->query("sort_by", "hospital_name");
-        $sortOrder = $request->query("sort_order", "asc");
+        $sortOrder = $request->query("sort_order") === "desc" ? "desc" : "asc";
         $filterProcessingDays = $request->query("processing_days");
 
         if ($filterProcessingDays === null) {
@@ -43,7 +43,7 @@ class UpdatesController extends Controller
         $latestHistoryIds = InvoiceHistory::query()
             ->select("invoice_id", DB::raw("MAX(id) as latest_id"))
             ->groupBy("invoice_id");
-        
+
         $latestUpdates = InvoiceHistory::query()
             ->joinSub($latestHistoryIds, "latest", function ($join) {
                 $join->on("invoice_histories.id", "=", "latest.latest_id");
@@ -86,10 +86,10 @@ class UpdatesController extends Controller
                             );
                         }
                     })
-                    ->orWhereHas("invoice.hospital", function ($q) use ($searchQuery) {
-                        $q->where("hospital_name", "like", "%{$searchQuery}%")
-                            ->orWhere("hospital_number", "like", "%{$searchQuery}%");
-                    });
+                        ->orWhereHas("invoice.hospital", function ($q) use ($searchQuery) {
+                            $q->where("hospital_name", "like", "%{$searchQuery}%")
+                                ->orWhere("hospital_number", "like", "%{$searchQuery}%");
+                        });
                 });
             })
             ->whereHas("invoice.hospital", function ($query) use ($user, $filterArea) {
@@ -148,7 +148,7 @@ class UpdatesController extends Controller
                             $sortOrder
                         );
                         break;
-                    
+
                     case "invoice_number":
                         $query->orderBy(
                             Invoice::select("invoice_number")
@@ -157,7 +157,7 @@ class UpdatesController extends Controller
                             $sortOrder
                         );
                         break;
-                    
+
                     case "processing_days":
                         $query->orderByRaw("
                             (
@@ -173,7 +173,7 @@ class UpdatesController extends Controller
                             ) $sortOrder
                         ");
                         break;
-                    
+
                     case "updated_by":
                         $query->orderBy(
                             User::select("name")
@@ -198,7 +198,7 @@ class UpdatesController extends Controller
             })
             ->paginate($perPage)
             ->withQueryString();
-        
+
         return Inertia::render("Updates/Index", [
             "latestUpdates" => $latestUpdates,
             "userAreas" => $userAreas,
@@ -207,7 +207,7 @@ class UpdatesController extends Controller
                 "area" => $filterArea,
                 "processing_days" => $filterProcessingDays,
                 "sort_order" => $sortOrder,
-                "sort_by" => $sortBy,
+                "sort_by" => $request->query("sort_by"),
                 "per_page" => $perPage,
                 "min_amount" => $minAmount,
                 "max_amount" => $maxAmount

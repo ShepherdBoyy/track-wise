@@ -1,6 +1,6 @@
-import { router } from "@inertiajs/react";
 import { X } from "lucide-react";
 import { useState } from "react";
+import visitUpdates from "./visitUpdates";
 
 const AMOUNT_STEPS = [null, 0, 250000, 500000, 750000, 1000000];
 const AMOUNT_LABELS = ["<₱0", "₱0", "₱250K", "₱500K", "₱750K", "₱1M+"];
@@ -16,7 +16,7 @@ const PROCESSING_DAYS_OPTIONS = [
 
 export default function Filters({ setShowFilters, userAreas, filters }) {
     const [selectedArea, setSelectedArea] = useState(filters.area || "");
-    const [selectedProcesingDays, setSelectedProcessingDays] = useState(
+    const [selectedProcessingDays, setSelectedProcessingDays] = useState(
         Array.isArray(filters.processing_days)
             ? filters.processing_days
             : filters.processing_days
@@ -37,24 +37,22 @@ export default function Filters({ setShowFilters, userAreas, filters }) {
         setMinAmountIndex(0);
         setMaxAmountIndex(5);
 
-        router.get(
-            "/updates",
-            {},
-            { preserveState: true, preserveScroll: true },
-        );
+        visitUpdates({
+            search: filters.search,
+            sort_by: filters.sort_by,
+            sort_order: filters.sort_order,
+            per_page: filters.per_page,
+        });
     };
 
     const applyFilters = (overrides = {}) => {
-        const current = {
+        visitUpdates({
             selected_area: selectedArea,
-            processing_days: selectedProcesingDays.length ? selectedProcesingDays : "none",
-            per_page: filters.per_page,
+            processing_days: selectedProcessingDays.length ? selectedProcessingDays : "none",
             min_amount: minAmountIndex === 0 ? "negative" : AMOUNT_STEPS[minAmountIndex],
             max_amount: maxAmountIndex === 5 ? null : AMOUNT_STEPS[maxAmountIndex],
             ...overrides,
-        };
-
-        router.get("/updates", current, { preserveState: true, preserveScroll: true });
+        });
     };
 
   return (
@@ -91,11 +89,11 @@ export default function Filters({ setShowFilters, userAreas, filters }) {
                                 <input
                                     type="checkbox"
                                     className="checkbox checkbox-sm rounded-md"
-                                    checked={selectedProcesingDays.includes(option.value)}
+                                    checked={selectedProcessingDays.includes(option.value)}
                                     onChange={() => {
-                                        const updated = selectedProcesingDays.includes(option.value)
-                                            ? selectedProcesingDays.filter((d) => d !== option.value)
-                                            : [...selectedProcesingDays, option.value];
+                                        const updated = selectedProcessingDays.includes(option.value)
+                                            ? selectedProcessingDays.filter((d) => d !== option.value)
+                                            : [...selectedProcessingDays, option.value];
                                         
                                         setSelectedProcessingDays(updated);
                                         applyFilters({ processing_days: updated.length ? updated : "none" });
